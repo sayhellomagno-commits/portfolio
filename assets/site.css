@@ -3719,3 +3719,8 @@ figcaption{font-size:14px;color:var(--mute);margin-top:10px}
   .pv-b6 .stb-g:has(.ly){display:none}
   .mp2{padding:10px}
 }
+
+/* agents and screen readers: text that is read but not drawn; content visible without JS */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+html:not(.js) .rv{opacity:1;transform:none}
+.pb-h>span[aria-hidden]{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .28em}
