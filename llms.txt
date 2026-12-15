@@ -1,6 +1,6 @@
 # Kauê Magno
 
-> Senior product designer in Lisbon, born in Brazil, with 13 years of experience. Leads the white-label design system and AI products at Appning by FORVIA: in-car HMI on Android Automotive, web and mobile. Automates the path from Figma to code with skills and agents in Claude Code; the AI executes and the design decisions stay with the designer.
+> Senior product designer in Lisbon, born in Brazil, with 13 years in design, the last four in digital products. Leads the white-label design system and AI products at Appning by FORVIA: in-car HMI on Android Automotive, web and mobile. Automates the path from Figma to code with skills and agents in Claude Code; the AI executes and the design decisions stay with the designer.
 
 Contact: sayhellomagno@gmail.com. Portuguese (native) and English (professional). The site is in English at the root and in European Portuguese under /pt/.
 
@@ -8,7 +8,7 @@ Contact: sayhellomagno@gmail.com. Portuguese (native) and English (professional)
 
 - [White‑label design system](https://kauemagno.com/work/design-system.html): Our apps run in cars from several OEMs, each with its own brand. I lead the design system that lets every OEM give the same apps its own look, without a designer redrawing them.
 - [A voice assistant that generates its own interface](https://kauemagno.com/work/voice-assistant.html): For OEMs that want their own assistant on the car’s screen. It books hotels and restaurants, pays for fuel and finds parking through partner apps. It answers by voice and, when a screen helps, a model builds it within the rules I designed.
-- [An in-store kiosk for STIHL dealers](https://kauemagno.com/work/stihl-kiosk.html): A self-service screen that brings STIHL's online shop into dealer stores. It helps customers choose the right tool faster, and the dealer still makes the sale.
+- [An in-store kiosk for STIHL dealers](https://kauemagno.com/work/stihl-kiosk.html): A touchscreen that brings STIHL's online shop into dealer stores. It helps customers choose the right tool faster, and the dealer still makes the sale.
 
 ## About
 

@@ -15,7 +15,7 @@
   if ('IntersectionObserver' in window && !RM) {
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }), { rootMargin: '0px 0px -8% 0px' });
+    }), { rootMargin: '0px 0px 12% 0px' });
     $$('.rv').forEach(e => io.observe(e));
   } else $$('.rv').forEach(e => e.classList.add('in'));
 
@@ -71,6 +71,18 @@
       b.classList.add('reset'); b.classList.remove('out', 'on'); void b.offsetWidth; b.classList.remove('reset');
       a.classList.remove('on'); a.classList.add('out'); b.classList.add('on'); fit();
     }, 2600);
+  }
+
+  /* contents menu in the nav: marks the current section and closes after a choice */
+  const nt = $('.nv-toc');
+  if (nt) {
+    const ls = $$('a', nt), secs = ls.map(a => document.getElementById(a.hash.slice(1)));
+    const mark = () => { let k = -1; secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < innerHeight * .4) k = i; }); ls.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+    nt.addEventListener('toggle', mark);
+    addEventListener('scroll', () => { if (nt.open) mark(); }, { passive: true });
+    ls.forEach(a => a.addEventListener('click', () => { nt.open = false; }));
+    document.addEventListener('click', e => { if (nt.open && !nt.contains(e.target)) nt.open = false; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && nt.open) { nt.open = false; $('summary', nt).focus(); } });
   }
 
   /* case pages with a contents list */
