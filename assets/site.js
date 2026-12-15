@@ -688,11 +688,167 @@
   });
   // media player: different screens, changing on their own
   $$('[data-loop="mpds"]').forEach(root => {
-    const ST = [{ m: 'p', sm: '0', np: '0', cs: 'm', r: 'o' }, { m: 'd' }, { sm: '1' }, { sm: '0', m: 'p', np: '1' }, { m: 'd' },
+    const ST = [{ m: 'p', np: '0', cs: 'm', r: 'o' }, { m: 'd' }, { m: 'p', np: '1' }, { m: 'd' },
                 { m: 'p', np: '0', r: 'c', cs: 's' }, { cs: 'l', r: 'o' }];
     let q = 0; watch(root);
-    if (!RM) setInterval(() => { if (document.hidden || !seen(root)) return; q = (q + 1) % ST.length; Object.assign(root.dataset, ST[q]); }, 3200);
+    if (!RM) setInterval(() => { if (document.hidden || !seen(root)) return; q = (q + 1) % ST.length; Object.assign(root.dataset, ST[q], { q: String(q) }); }, 3600);
   });
+  // foundations: the OEM drops colour, type and icons, the system turns each into tokens
+  $$('[data-loop="ing"]').forEach(root => {
+    const seq = root.dataset.seq.split('|').map(x => x.split(','));
+    const files = $$('.ing-f', root), res = $$('.ing-r', root), sts = $$('.ing-st span', root), steps = $$('.ing-steps li', root);
+    const order = ['c', 't', 'i', 'f'];
+    const show = q => {
+      const [k, p] = seq[q], ki = order.indexOf(k);
+      Object.assign(root.dataset, { k, p, q: String(q) });
+      files.forEach(f => { const j = order.indexOf(f.dataset.k); f.classList.toggle('on', ki >= 0 && j <= ki); f.classList.toggle('cur', f.dataset.k === k); });
+      let vis = '';
+      for (let j = q; j > 0; j--) if (seq[j][1] === 'res') { vis = seq[j][0]; break; }
+      res.forEach(r => r.classList.toggle('on', r.dataset.k === vis));
+      sts.forEach((s, j) => s.classList.toggle('on', j === q));
+      steps.forEach(s => { const j = order.indexOf(s.dataset.k); s.classList.toggle('on', j === ki); s.classList.toggle('done', ki > j || (j === ki && p === 'res')); });
+    };
+    watch(root);
+    if (RM) { show(seq.length - 1); return; }
+    let q = 0; show(0);
+    const tick = () => {
+      if (document.hidden || !seen(root)) { setTimeout(tick, 700); return; }
+      q = (q + 1) % seq.length; show(q); setTimeout(tick, +seq[q][2]);
+    };
+    setTimeout(tick, +seq[0][2]);
+  });
+  // voice assistant avatar: liquid and reflections inside the glass sphere
+  $$(".az-orb").forEach(o => { if (!o.querySelector(".lq")) o.insertAdjacentHTML("beforeend", '<i class="lq"></i><i class="rf"></i>'); });
+
+  // voice assistant avatar drawn on canvas: large translucent sheets with rounded corners fold across a glass sphere,
+  // dark folds between them, cyan and violet light caught at the inner edge, a white rim with bloom,
+  // and fine smoke ribbons around it; it reacts to the hero state (listen, think, speak)
+  (() => {
+    const orbs = $$(".az-orb");
+    if (!orbs.length || !HTMLCanvasElement.prototype.getContext) return;
+    const TAU = Math.PI * 2;
+    // k: size, d: distance of the centre, sp: orbit speed, rs: spin, n: squareness, col: fill, op: composite
+    const SHEETS = [
+      { k: 1.05, d: .62, sp: .19, rs: .23, n: 3.2, ph: 0, col: ["rgba(6,10,58,.72)", "rgba(12,18,85,.4)"], op: "source-over" },
+      { k: .92, d: .62, sp: -.16, rs: -.2, n: 2.8, ph: 1.9, col: ["rgba(25,205,255,.7)", "rgba(25,125,255,.35)"], op: "screen" },
+      { k: .64, d: 1.02, sp: .13, rs: .17, n: 3.6, ph: 3.7, col: ["rgba(160,10,225,.85)", "rgba(110,15,210,.3)"], op: "source-over" },
+      { k: .8, d: .5, sp: -.24, rs: .28, n: 2.6, ph: 5.1, col: ["rgba(50,120,255,.5)", "rgba(30,70,235,.25)"], op: "screen" },
+      { k: .7, d: .72, sp: .27, rs: -.31, n: 3, ph: 2.6, col: ["rgba(8,12,60,.5)", "rgba(8,12,60,.15)"], op: "source-over" }
+    ];
+    const items = orbs.map(o => {
+      const cv = document.createElement("canvas");
+      cv.className = "az-orbcv"; cv.setAttribute("aria-hidden", "true");
+      o.classList.add("cv"); o.appendChild(cv);
+      return { o, cv, x: cv.getContext("2d"), hero: o.closest("[data-st]"), w: 0, seed: Math.random() * 50 };
+    });
+    const size = it => {
+      const r = it.o.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      it.s = r.width; it.dpr = dpr; it.w = Math.max(2, Math.round(r.width * 3.6 * dpr));
+      it.cv.width = it.cv.height = it.w;
+    };
+    // a soft-cornered sheet: a superellipse that breathes and bends
+    const sheet = (x, cx, cy, R, rot, n, T, ph, amp) => {
+      x.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const a = i / 64 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+        let r = R / Math.pow(Math.pow(Math.abs(ca), n) + Math.pow(Math.abs(sa), n), 1 / n);
+        r *= 1 + amp * (.07 * Math.sin(a * 2 + T * 1.3 + ph) + .05 * Math.sin(a * 3 - T * .9 + ph * 1.7));
+        const px = ca * r, py = sa * r * (1 + .12 * Math.sin(T * .7 + ph));
+        const X = cx + px * Math.cos(rot) - py * Math.sin(rot), Y = cy + px * Math.sin(rot) + py * Math.cos(rot);
+        i ? x.lineTo(X, Y) : x.moveTo(X, Y);
+      }
+      x.closePath();
+    };
+    const draw = (it, now) => {
+      if (!it.w) size(it);
+      const x = it.x, W = it.w, c = W / 2, R = it.s * it.dpr / 2;
+      const st = it.hero ? it.hero.dataset.st : "idle";
+      const t = now / 1000;
+      let amp = 1, spin = 1, glow = 1, smoke = 1;
+      if (st === "listen") { amp = 1.35; spin = 1.5; glow = 1.06 + .05 * Math.sin(t * 3); smoke = 1.3; }
+      if (st === "think") { amp = 1.15; spin = 3; glow = 1 + .12 * Math.sin(t * 4.5); smoke = 1.15; }
+      if (st === "speak") { const v = Math.abs(Math.sin(t * 7.1) * Math.sin(t * 2.7 + 1)); amp = 1.15 + .6 * v; spin = 1.35; glow = 1 + .2 * v; smoke = 1 + .4 * v; }
+      // time runs faster or slower with the state, without jumps
+      it.T = (it.T ?? it.seed) + Math.min(.05, t - (it.last ?? t)) * spin; it.last = t;
+      const T = it.T;
+      x.clearRect(0, 0, W, W);
+
+      // smoke ribbons: groups of fine lines drifting around the sphere
+      if (it.s >= 40) {
+        x.save(); x.lineCap = "round"; x.filter = `blur(${Math.max(.4, R * .01)}px)`;
+        for (let i = 0; i < 5; i++) {
+          const rx0 = R * (1.06 + .1 * i + .08 * Math.sin(T * .37 + i * 2)), sq = .72 + .22 * Math.sin(T * .29 + i * 1.3);
+          const rot = T * (.09 + .035 * i) * (i % 2 ? -1 : 1) + i * 1.25, a0 = T * .4 + i * 2.3, len = TAU * (.22 + .14 * Math.sin(T * .31 + i * .8));
+          const ox = c + Math.sin(T * .45 + i) * R * .12, oy = c + Math.cos(T * .38 + i * 1.4) * R * .1;
+          for (let k = 0; k < 9; k++) {
+            const rx = rx0 + k * R * .022 * (1 + .6 * Math.sin(T * .8 + k * .7 + i));
+            x.beginPath(); x.ellipse(ox, oy, rx, rx * (sq + k * .02), rot + k * .025, a0 + k * .06, a0 + len - k * .07);
+            x.strokeStyle = `rgba(${i % 2 ? "170,180,255" : "195,170,255"},${Math.min(.3, (k ? .2 - k * .022 : .09) * smoke)})`;
+            x.lineWidth = Math.max(.6, R * (k ? .008 : .09)); x.stroke();
+          }
+        }
+        x.restore();
+      }
+
+      // the sphere
+      x.save(); x.beginPath(); x.arc(c, c, R, 0, TAU); x.clip();
+      let g = x.createRadialGradient(c - R * .15, c + R * .2, R * .05, c, c, R);
+      g.addColorStop(0, "#2a4ee6"); g.addColorStop(.55, "#1c32bc"); g.addColorStop(1, "#0f1a80");
+      x.fillStyle = g; x.fillRect(c - R, c - R, 2 * R, 2 * R);
+      x.filter = `blur(${Math.max(.3, R * .005)}px)`;
+      SHEETS.forEach(s => {
+        const a = T * s.sp + s.ph, cx = c + Math.cos(a) * R * s.d, cy = c + Math.sin(a * 1.21 + .4) * R * s.d * .9;
+        sheet(x, cx, cy, R * s.k, T * s.rs + s.ph, s.n, T, s.ph, amp);
+        const lg = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+        lg.addColorStop(0, s.col[0]); lg.addColorStop(1, s.col[1]);
+        x.globalCompositeOperation = s.op; x.fillStyle = lg; x.fill();
+        if (s.op === "screen") { x.globalCompositeOperation = "screen"; x.strokeStyle = "rgba(140,215,255,.4)"; x.lineWidth = R * .01; x.stroke(); }
+      });
+      x.globalCompositeOperation = "source-over";
+      // light caught at the inner edge: cyan low on one side, violet on the other; it travels slowly
+      const ca = T * .3;
+      x.globalCompositeOperation = "screen"; x.lineCap = "round"; x.filter = `blur(${R * .05}px)`;
+      x.lineWidth = R * .2;
+      x.strokeStyle = "rgba(40,225,255,1)"; x.beginPath(); x.arc(c, c, R * .93, ca + 1.6, ca + 2.9); x.stroke();
+      x.lineWidth = R * .08; x.strokeStyle = "rgba(200,250,255,.9)"; x.beginPath(); x.arc(c, c, R * .95, ca + 1.9, ca + 2.6); x.stroke(); x.lineWidth = R * .2;
+      x.strokeStyle = "rgba(200,40,255,1)"; x.beginPath(); x.arc(c, c, R * .93, ca + 3.4, ca + 4.3); x.stroke();
+      x.strokeStyle = "rgba(170,50,255,.75)"; x.beginPath(); x.arc(c, c, R * .93, ca + .15, ca + .7); x.stroke();
+      x.filter = "none"; x.globalCompositeOperation = "source-over";
+      // a band of light just inside the rim
+      g = x.createRadialGradient(c, c, R * .72, c, c, R);
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.78, "rgba(90,130,255,.06)"); g.addColorStop(.92, "rgba(130,170,255,.5)"); g.addColorStop(1, "rgba(200,215,255,.9)");
+      x.fillStyle = g; x.fillRect(c - R, c - R, 2 * R, 2 * R);
+      x.restore();
+
+      // the rim: a wide blue bloom, then a white line of light, brighter on the side the light comes from
+      x.save();
+      x.filter = `blur(${R * .1}px)`; x.lineWidth = R * .22; x.strokeStyle = `rgba(110,120,255,${Math.min(1, .55 * glow)})`;
+      x.beginPath(); x.arc(c, c, R * 1.02, 0, TAU); x.stroke();
+      x.filter = `blur(${R * .035}px)`; x.lineWidth = R * .1; x.strokeStyle = `rgba(160,180,255,${Math.min(1, .8 * glow)})`;
+      x.beginPath(); x.arc(c, c, R * .97, 0, TAU); x.stroke(); x.filter = "none";
+      x.shadowColor = `rgba(175,195,255,${Math.min(1, glow)})`; x.shadowBlur = R * .32;
+      x.lineWidth = R * .04; x.strokeStyle = `rgba(238,243,255,${Math.min(1, .95 * glow)})`;
+      x.beginPath(); x.arc(c, c, R * .975, 0, TAU); x.stroke();
+      const la = T * .25;
+      x.shadowColor = "rgba(230,236,255,1)"; x.shadowBlur = R * .3; x.lineWidth = R * .05; x.strokeStyle = "rgba(255,255,255,.8)";
+      x.beginPath(); x.arc(c, c, R * .975, la - 1.1, la + 1.3); x.stroke();
+      x.beginPath(); x.arc(c, c, R * .975, la + 2.3, la + 3.1); x.stroke();
+      x.restore();
+    };
+    let vis = new Set(items);
+    if ("IntersectionObserver" in window) {
+      vis = new Set();
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        const it = items.find(i => i.o === e.target); e.isIntersecting ? vis.add(it) : vis.delete(it);
+      }), { rootMargin: "80px" });
+      items.forEach(it => io.observe(it.o));
+    }
+    if ("ResizeObserver" in window) { const ro = new ResizeObserver(es => es.forEach(e => { const it = items.find(i => i.o === e.target); if (it) it.w = 0; })); items.forEach(it => ro.observe(it.o)); }
+    if (RM) { requestAnimationFrame(now => items.forEach(it => draw(it, now))); return; }
+    const loop = now => { if (!document.hidden) vis.forEach(it => draw(it, now)); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  })();
+
   // 03: one skill at a time, then the designer's approval
   $$('[data-loop="skills2"]').forEach(root => {
     const steps = $$('.sk2-steps .s', root), gates = $$('.sk2-steps .g', root), panels = $$('.sk2-p', root), ok = $('.sk2-ok', root);
@@ -801,6 +957,25 @@
     const set = v => { i = v; r.dataset.i = v; bs.forEach((b, k) => b.setAttribute('aria-pressed', String(k === v))); };
     bs.forEach((b, k) => b.addEventListener('click', () => { held = true; set(k); }));
     if (!RM) setInterval(() => { if (!held && !document.hidden && azVis(r)) set((i + 1) % bs.length); }, 4800);
+  });
+  // how a request becomes a screen: the steps play one after the other once the stage is in view
+  $$('[data-loop="azhow"]').forEach(r => {
+    const bs = $$('.az-hs button', r), dur = [2900, 3300, 3300, 4200, 3300, 4800];
+    let i = 0, seen = false, t0 = 0;
+    const set = v => {
+      i = v; r.dataset.s = v; r.style.setProperty('--t', dur[v] + 'ms');
+      bs.forEach((b, k) => { b.setAttribute('aria-pressed', String(k === v)); b.classList.toggle('done', k < v); });
+      t0 = performance.now();
+    };
+    bs.forEach((b, k) => b.addEventListener('click', () => { r.classList.add('held'); set(k); }));
+    set(0);
+    if (!RM) setInterval(() => {
+      if (r.classList.contains('held') || document.hidden) return;
+      if (!azVis(r)) { seen = false; return; }
+      if (!seen) { seen = true; set(0); return; }
+      if (performance.now() - t0 > dur[i]) set((i + 1) % bs.length);
+    }, 120);
+    else r.classList.add('held');
   });
   $$('[data-loop="azgen"]').forEach(r => {
     const bs = $$('.az-steps button', r); let i = 0, held = false;
